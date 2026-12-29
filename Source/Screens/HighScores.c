@@ -529,27 +529,17 @@ static void StartEnterName(void)
 
 void LoadHighScores(void)
 {
-OSErr				iErr;
-short				refNum;
-FSSpec				file;
-long				count;
+	OSErr iErr = LoadUserDataFile(gHighScoresFileName, (Ptr) gHighScores, sizeof(gHighScores));
 
-				/* OPEN FILE */
-
-	FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, gHighScoresFileName, &file);
-	iErr = FSpOpenDF(&file, fsRdPerm, &refNum);
-	if (iErr == fnfErr)
-		ClearHighScores();
-	else
-		GAME_ASSERT(!iErr);
-
-	count = sizeof(HighScoreType) * NUM_SCORES;
-	iErr = FSRead(refNum, &count, (Ptr) gHighScores);					// read data from file
-	FSClose(refNum);
-
-	if (iErr)
+	if (iErr == fnfErr)									// first launch
 	{
-		FSpDelete(&file);												// file is corrupt, so delete
+		ClearHighScores();
+		return;
+	}
+	else if (iErr != noErr)								// unreadable: start over
+	{
+		SDL_Log("High scores file is unreadable (error %d); resetting it", iErr);
+		ClearHighScores();
 		return;
 	}
 
@@ -566,39 +556,11 @@ long				count;
 
 static void SaveHighScores(void)
 {
-FSSpec				file;
-OSErr				iErr;
-short				refNum;
-long				count;
-
-	CheckPrefsFolder(true);
-
-				/* CREATE BLANK FILE */
-
-	FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, gHighScoresFileName, &file);
-	FSpDelete(&file);															// delete any existing file
-	iErr = FSpCreate(&file, kGameID, 'Skor', smSystemScript);					// create blank file
-	if (iErr)
-		goto err;
-
-
-				/* OPEN FILE */
-
-	FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, gHighScoresFileName, &file);
-	iErr = FSpOpenDF(&file, fsRdWrPerm, &refNum);
-	if (iErr)
+	OSErr iErr = SaveUserDataFile(gHighScoresFileName, 'Skor', (Ptr) gHighScores, sizeof(gHighScores));
+	if (iErr != noErr)
 	{
-err:
 		DoAlert("Unable to Save High Scores file!");
-		return;
 	}
-
-				/* WRITE DATA */
-
-	count = sizeof(HighScoreType) * NUM_SCORES;
-	FSWrite(refNum, &count, (Ptr) gHighScores);
-	FSClose(refNum);
-
 }
 
 

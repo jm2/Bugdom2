@@ -439,9 +439,6 @@ SkeletonFile_AnimHeader_Type	*animHeaderPtr;
 OSErr LoadPrefs(void)
 {
 OSErr		iErr = noErr;
-short		refNum = 0;
-FSSpec		file;
-long		count;
 
 	if (gCommandLine.smokeTestFrames > 0)			// smoke runs ignore (and never touch) user prefs
 	{
@@ -450,25 +447,11 @@ long		count;
 		return noErr;
 	}
 
-	iErr = CheckPrefsFolder(false);
-	if (iErr)
-		goto err;
-
 				/*************/
 				/* READ FILE */
 				/*************/
 
-	iErr = FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, PREFS_FILE_PATH, &file);
-	if (iErr)
-		goto err;
-
-	iErr = FSpOpenDF(&file, fsRdPerm, &refNum);
-	if (iErr)
-		goto err;
-
-	count = sizeof(PrefsType);
-	iErr = FSRead(refNum, &count, (Ptr) &gGamePrefs);		// read data from file
-	FSClose(refNum);
+	iErr = LoadUserDataFile(PREFS_FILE_PATH, (Ptr) &gGamePrefs, sizeof(PrefsType));
 	if (iErr)
 		goto err;
 
@@ -476,11 +459,13 @@ long		count;
 			/* VERIFY PREFS */
 			/****************/
 
-	if ((size_t) count < sizeof(PrefsType))
-		goto err;
-
 	if (gGamePrefs.version != CURRENT_PREFS_VERS)
 		goto err;
+
+	if (gGamePrefs.touchOverlayMode >= NUM_TOUCH_OVERLAY_MODES)	gGamePrefs.touchOverlayMode = kTouchOverlayMode_Auto;
+	if (gGamePrefs.touchStickMode >= NUM_TOUCH_STICK_MODES)		gGamePrefs.touchStickMode = kTouchStick_Fixed;
+	if (gGamePrefs.touchOpacity >= NUM_TOUCH_OPACITY_LEVELS)	gGamePrefs.touchOpacity = kTouchOpacity_Medium;
+	if (gGamePrefs.touchScale >= NUM_TOUCH_SCALE_LEVELS)		gGamePrefs.touchScale = TouchControls_GetDefaultScale();
 
 			/* OVERWRITE NON-CONFIGURABLE BINDINGS */
 
@@ -524,38 +509,9 @@ void SavePrefs(void)
 	if (gCommandLine.smokeTestFrames > 0)
 		return;
 
-FSSpec				file;
-OSErr				iErr;
-short				refNum;
-long				count;
-
-
-	iErr = CheckPrefsFolder(true);
+	OSErr iErr = SaveUserDataFile(PREFS_FILE_PATH, 'Pref', (Ptr) &gGamePrefs, sizeof(PrefsType));
 	if (iErr)
-		return;
-
-				/* CREATE BLANK FILE */
-
-	FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, PREFS_FILE_PATH, &file);
-	FSpDelete(&file);															// delete any existing file
-	iErr = FSpCreate(&file, kGameID, 'Pref', smSystemScript);					// create blank file
-	if (iErr)
-		return;
-
-				/* OPEN FILE */
-
-	iErr = FSpOpenDF(&file, fsRdWrPerm, &refNum);
-	if (iErr)
-	{
-		FSpDelete(&file);
-		return;
-	}
-
-				/* WRITE DATA */
-
-	count = sizeof(PrefsType);
-	FSWrite(refNum, &count, (Ptr) &gGamePrefs);
-	FSClose(refNum);
+		SDL_Log("Couldn't save prefs (error %d)", iErr);
 }
 
 
@@ -1197,8 +1153,6 @@ static void	ConvertTexture16To16(uint16_t *textureBuffer, int width, int height)
 Boolean SaveGame(int slot)
 {
 SaveGameType	saveData;
-short			fRefNum;
-FSSpec			spec;
 OSErr			err;
 Str255			saveFilePath;
 SDL_Time		timestampNanoseconds = 0;
@@ -1224,36 +1178,12 @@ SDL_Time		timestampNanoseconds = 0;
 	saveData.score			= SwizzleULong(&saveData.score);
 	saveData.health			= SwizzleFloat(&saveData.health);
 
-		/*******************/
-		/* DO NAV SERVICES */
-		/*******************/
-
-	CheckPrefsFolder(true);
+			/* WRITE IT */
 
 	SDL_snprintf(saveFilePath, sizeof(saveFilePath), ":" GAME_NAME ":Save%c", 'A' + slot);
 
-	FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, saveFilePath, &spec);
-
-	err = FSpCreate(&spec, kGameID, 'B2Sv', 0);
+	err = SaveUserDataFile(saveFilePath, 'B2Sv', (Ptr) &saveData, sizeof(SaveGameType));
 	if (err != noErr)
-	{
-		DoAlert("Couldn't create save file.");
-		return false;
-	}
-
-	err = FSpOpenDF(&spec, fsWrPerm, &fRefNum);
-
-	if (err != noErr)
-	{
-		DoAlert("Couldn't open file for writing.");
-		return false;
-	}
-
-	long count = sizeof(SaveGameType);
-	err = FSWrite(fRefNum, &count, (Ptr)&saveData);
-	FSClose(fRefNum);
-
-	if (count != sizeof(SaveGameType) || err != noErr)
 	{
 		DoAlert("Couldn't write saved game file.");
 		return false;
@@ -1267,26 +1197,13 @@ SDL_Time		timestampNanoseconds = 0;
 
 Boolean LoadSavedGameStruct(int slot, SaveGameType* saveData)
 {
-FSSpec			spec;
 OSErr			err;
-short			refNum;
 Str255			saveFilePath;
 
 	SDL_snprintf(saveFilePath, sizeof(saveFilePath), ":" GAME_NAME ":Save%c", 'A' + slot);
 
-	FSMakeFSSpec(gPrefsFolderVRefNum, gPrefsFolderDirID, saveFilePath, &spec);
-	err = FSpOpenDF(&spec, fsRdPerm, &refNum);
-
+	err = LoadUserDataFile(saveFilePath, (Ptr) saveData, sizeof(SaveGameType));
 	if (err != noErr)
-	{
-		return false;
-	}
-
-	long count = sizeof(SaveGameType);
-	err = FSRead(refNum, &count, (Ptr)saveData);
-	FSClose(refNum);
-
-	if (count != sizeof(SaveGameType) || err != noErr)
 	{
 		return false;
 	}
