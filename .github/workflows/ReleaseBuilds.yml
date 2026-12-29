@@ -667,6 +667,9 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           path: artifacts
+          # A full re-run keeps the previous attempt's release-bundle in this run; leaving
+          # it out avoids duplicate release assets.
+          pattern: "!release-bundle"
       - name: Require every artifact and generate complete checksums
         env:
           GAME_VERSION: ${{ needs.release_metadata.outputs.game_version }}

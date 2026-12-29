@@ -203,6 +203,22 @@ static void TestMenuPointer(void)
 	CHECK(st.output.pointerMoved && st.output.pointerClick);
 	CHECK(fabsf(st.output.pointerX - 100) < 0.5f);
 
+	// A tap followed by a new touch in the same frame clicks where the tap lifted,
+	// then reports the new finger's position on the next evaluation
+	CHECK(Down(&st, &kDefaultConfig, &layout, 5, -120, 40));
+	Up(&st, &layout, 5);
+	CHECK(Down(&st, &kDefaultConfig, &layout, 6, 150, -30));
+	TouchControls_Evaluate(&st, &kDefaultConfig, &layout);
+	CHECK(st.output.pointerClick);
+	CHECK(fabsf(st.output.pointerX - -120) < 0.5f && fabsf(st.output.pointerY - 40) < 0.5f);
+	TouchControls_Evaluate(&st, &kDefaultConfig, &layout);
+	CHECK(!st.output.pointerClick && st.output.pointerMoved);
+	CHECK(fabsf(st.output.pointerX - 150) < 0.5f && fabsf(st.output.pointerY - -30) < 0.5f);
+	Move(&st, &layout, 6, 600, 600);				// drag away so lifting doesn't click
+	Up(&st, &layout, 6);
+	TouchControls_Evaluate(&st, &kDefaultConfig, &layout);
+	CHECK(!st.output.pointerClick);
+
 	// Dragging hovers, but releasing after a long drag doesn't click
 	CHECK(Down(&st, &kDefaultConfig, &layout, 3, 0, 0));
 	Move(&st, &layout, 3, 0, 60);

@@ -324,10 +324,13 @@ static UnsignedWide		time = {0};
 
 	if (gDeltaTimeSampleIndex < 0)
 	{
-		// Init sample ring with 60 fps deltas
+		// Init sample ring with the smoke run's fixed step, or 60 fps deltas
+		int initialDelta = (gCommandLine.smokeFixedFPS > 0)
+				? (int) (TIME_UNIT / gCommandLine.smokeFixedFPS)
+				: (int) kFallbackDelta;
 		for (size_t i = 0; i < STEADY_FPS_WINDOW; i++)
 		{
-			gDeltaTimeSampleRing[i] = kFallbackDelta;
+			gDeltaTimeSampleRing[i] = initialDelta;
 		}
 
 		gDeltaTimeSampleIndex = 0;

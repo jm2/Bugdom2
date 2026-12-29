@@ -321,10 +321,18 @@ foreach ($RequestedAbi in $RequestedAbis) {
     }
 }
 
+# Remove a staging directory, stopping the build if anything in it can't be deleted
+# (e.g. a library locked by another process) so stale files never get packaged.
+function Remove-StagingDir([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
+        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+    }
+}
+
 # Clear every previously staged ABI once so a one-ABI build cannot package stale
 # libraries left by an earlier multi-ABI build.
 $JniLibsRoot = Join-Path $AndroidDir "app/src/main/jniLibs"
-Remove-Item -LiteralPath $JniLibsRoot -Recurse -Force -ErrorAction SilentlyContinue
+Remove-StagingDir $JniLibsRoot
 New-Item -ItemType Directory -Force -Path $JniLibsRoot | Out-Null
 
 foreach ($RequestedAbi in $RequestedAbis) {
@@ -340,7 +348,7 @@ if ($env:SKIP_GRADLE -eq "1") {
 # in the source tree.
 $AssetsDir = Join-Path $AndroidDir "app/src/main/assets"
 Write-Host "=== Copying assets to $AssetsDir ==="
-Remove-Item -LiteralPath $AssetsDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-StagingDir $AssetsDir
 New-Item -ItemType Directory -Force -Path $AssetsDir | Out-Null
 Copy-Item -LiteralPath (Join-Path $RootDir "Data") -Destination $AssetsDir -Recurse -Force
 

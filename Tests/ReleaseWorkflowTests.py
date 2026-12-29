@@ -23,9 +23,13 @@ class FakeGitHub:
         self.calls = []
         self.draft = existing
         self.public = False
-        self.uploaded = []
-        self.assets = []
+        self.assets = []            # the draft's asset list, as `gh release view` reports it
+        self.stored = {}            # bytes of each accepted asset
         self.body = "Existing notes"
+
+    def accept(self, file):
+        self.assets = [a for a in self.assets if a["name"] != file.name] + [{"name": file.name}]
+        self.stored[file.name] = file.read_bytes()
 
     def call(self, *args, optional=False):
         self.calls.append(args)
@@ -39,22 +43,25 @@ class FakeGitHub:
             self.draft = True
         if command == "upload":
             assert self.draft and not self.public
+            files = [Path(a) for a in args[3:] if a != "--clobber"]
+            # A partial failure: the draft keeps every asset accepted before the last one.
+            for file in files[:-1] if self.failure == "upload" else files:
+                self.accept(file)
             if self.failure == "upload":
                 raise RuntimeError("Injected partial upload failure")
-            self.uploaded = [Path(a) for a in args[3:] if a != "--clobber"]
         if command == "download":
             if self.failure == "download":
                 raise RuntimeError("Injected verification download failure")
             directory = Path(args[args.index("--dir") + 1])
             directory.mkdir()
-            for file in self.uploaded:
-                shutil.copyfile(file, directory / file.name)
+            for asset in self.assets:
+                (directory / asset["name"]).write_bytes(self.stored.get(asset["name"], b""))
             if self.failure == "corrupt":
-                (directory / self.uploaded[0].name).write_text("corrupted")
+                (directory / self.assets[0]["name"]).write_text("corrupted")
             if self.failure == "missing":
-                (directory / self.uploaded[0].name).unlink()
+                (directory / self.assets[0]["name"]).unlink()
         if command == "edit" and "--draft=false" in args:
-            assert self.draft and self.uploaded
+            assert self.draft and self.stored
             self.public = True
             self.draft = False
         return ""
@@ -179,17 +186,27 @@ class ReleaseTests(unittest.TestCase):
                 (artifacts / name).write_text(name)
             uploads[signed] = self.root / f"signing-upload-{signed}"
             release.prepare(artifacts, uploads[signed], "3.1.1", signed, True)
-        for previous, current in ((False, True), (True, False)):
-            github = FakeGitHub(failure="upload", existing=True)
-            needs = copy.deepcopy(self.needs)
-            needs["build-macos"]["outputs"]["signed"] = str(previous).lower()
-            with self.assertRaises(RuntimeError):
-                release.publish(uploads[previous], "v3.1.1", needs, github)
-            github.failure = None
-            needs["build-macos"]["outputs"]["signed"] = str(current).lower()
-            release.publish(uploads[current], "v3.1.1", needs, github)
-            self.assertEqual(github.body, release.signing_notice(current) + "Existing notes")
-            self.assertTrue(github.public)
+        for previous, current in ((False, True), (True, False), (False, False), (True, True)):
+            with self.subTest(previous=previous, current=current):
+                github = FakeGitHub(failure="upload", existing=True)
+                needs = copy.deepcopy(self.needs)
+                needs["build-macos"]["outputs"]["signed"] = str(previous).lower()
+                with self.assertRaisesRegex(RuntimeError, "Injected partial upload failure"):
+                    release.publish(uploads[previous], "v3.1.1", needs, github)
+                self.assertTrue(github.assets)                  # the draft kept partial progress
+                github.failure = None
+                needs["build-macos"]["outputs"]["signed"] = str(current).lower()
+                if previous != current:
+                    # The other signing state's Mac image is left over in the draft.
+                    obsolete = release.expected_assets("3.1.1", previous, True) - release.expected_assets("3.1.1", current, True)
+                    self.assertTrue(obsolete <= {a["name"] for a in github.assets})
+                    with self.assertRaisesRegex(RuntimeError, "Remove these assets from the draft and retry"):
+                        release.publish(uploads[current], "v3.1.1", needs, github)
+                    self.assertFalse(github.public)
+                    github.assets = [a for a in github.assets if a["name"] not in obsolete]
+                release.publish(uploads[current], "v3.1.1", needs, github)
+                self.assertEqual(github.body, release.signing_notice(current) + "Existing notes")
+                self.assertTrue(github.public)
 
 
 unittest.main()

@@ -399,10 +399,22 @@ Boolean IsMenuActive(void)
 
 Boolean CanMenuGoBack(void)
 {
-	if (gMenuState != kMenuStateReady || !gMenuStyle || !gMenuStyle->isInteractive)
+	if (!gMenuStyle || !gMenuStyle->isInteractive)
 		return false;
 
-	return gMenuHistoryPos != 0 || gMenuStyle->canBackOutOfRootMenu;
+	switch (gMenuState)
+	{
+		case kMenuStateReady:
+			return gMenuHistoryPos != 0 || gMenuStyle->canBackOutOfRootMenu;
+
+		case kMenuStateAwaitingKeyPress:
+		case kMenuStateAwaitingPadPress:
+		case kMenuStateAwaitingMouseClick:
+			return true;		// the touch Back button cancels binding capture
+
+		default:
+			return false;
+	}
 }
 
 static void GoBackInHistory(void)
@@ -865,7 +877,7 @@ static void UnbindMouseButtonFromAllRemappableInputNeeds(int8_t id)
 
 static void AwaitKeyPress(void)
 {
-	if (IsKeyDown(SDL_SCANCODE_ESCAPE))
+	if (IsKeyDown(SDL_SCANCODE_ESCAPE) || IsTouchBackDown())
 	{
 		MakeTextAtRowCol(GetKeyBindingName(gMenuRow, gKeyColumn), gMenuRow, 1 + gKeyColumn);
 		gMenuState = kMenuStateReady;
@@ -897,6 +909,7 @@ static void AwaitPadPress(void)
 	SDL_Gamepad* sdlGamepad = GetGamepad();
 
 	if (IsKeyDown(SDL_SCANCODE_ESCAPE)
+		|| IsTouchBackDown()
 		|| (sdlGamepad && SDL_GetGamepadButton(sdlGamepad, SDL_GAMEPAD_BUTTON_START)))
 	{
 		MakeTextAtRowCol(GetPadBindingName(gMenuRow, gPadColumn), gMenuRow, 1 + gPadColumn);
@@ -970,7 +983,7 @@ static void AwaitPadPress(void)
 
 static void AwaitMouseClick(void)
 {
-	if (IsKeyDown(SDL_SCANCODE_ESCAPE))
+	if (IsKeyDown(SDL_SCANCODE_ESCAPE) || IsTouchBackDown())
 	{
 		MakeTextAtRowCol(GetMouseBindingName(gMenuRow), gMenuRow, 1);
 		gMenuState = kMenuStateReady;

@@ -215,6 +215,8 @@ typedef struct
 	float				pointerY;
 	bool				pointerMovedPending;
 	bool				pointerClickPending;
+	float				pointerClickX;			// where the tapping finger lifted
+	float				pointerClickY;
 	TouchContext		lastContext;
 	TouchFingerSlot		fingers[TOUCH_MAX_FINGERS];
 	bool				controlPressed[NUM_TOUCH_CONTROLS];

@@ -59,6 +59,7 @@ static TouchContext			gTouchLayoutLastContext = kTouchContext_Menu;
 static uint32_t				gTouchLayoutLastFeatures = 0;
 static TouchConfig			gTouchLayoutLastConfig = {0};
 static KeyState				gTouchNeedStates[NUM_CONTROL_NEEDS];
+static bool					gKeyTappedThisFrame[SDL_SCANCODE_COUNT];	// key-down events since the last sample
 static KeyState				gTouchClickState = KEYSTATE_OFF;		// taps act as left clicks in menus
 static bool					gTouchOwnsPointer = false;				// menus follow the finger instead of the mouse
 static OGLPoint2D			gTouchPointer = {0, 0};
@@ -168,12 +169,16 @@ static void UpdateRawKeyboardStates(void)
 
 	int minNumKeys = SDL_min(numkeys, SDL_SCANCODE_COUNT);
 
+	// A key pressed and released within one frame (e.g. Backspace from Android's soft
+	// keyboard, which SDL sends as an instant press + release) still counts as a press.
 	for (int i = 0; i < minNumKeys; i++)
-		UpdateKeyState(&gKeyboardStates[i], keystate[i]);
+		UpdateKeyState(&gKeyboardStates[i], keystate[i] || gKeyTappedThisFrame[i]);
 
 	// fill out the rest
 	for (int i = minNumKeys; i < SDL_SCANCODE_COUNT; i++)
-		UpdateKeyState(&gKeyboardStates[i], false);
+		UpdateKeyState(&gKeyboardStates[i], gKeyTappedThisFrame[i]);
+
+	SDL_memset(gKeyTappedThisFrame, 0, sizeof(gKeyTappedThisFrame));
 }
 
 static void ProcessAltEnter(void)
@@ -467,6 +472,13 @@ Boolean ConsumePendingBackgroundPause(void)
 	return SDL_SetAtomicInt(&gBackgroundPausePending, 0) != 0;
 }
 
+Boolean IsTouchBackDown(void)
+{
+	// Only the on-screen Back button: keys and pad buttons mapped to UI Back
+	// must stay bindable while a menu captures a binding.
+	return gTouchNeedStates[kNeed_UIBack] == KEYSTATE_DOWN;
+}
+
 float GetTouchCameraSwipeRadians(void)
 {
 	// Half a turn for a drag across the 640-unit reference width.
@@ -632,6 +644,11 @@ static void HandleTouchFingerEvent(const SDL_Event* event)
 #else
 	SDL_TouchID tid = event->tfinger.touchID;
 
+	// A resize or safe-area event earlier in this frame's queue invalidates the layout;
+	// rebuild it so this finger still lands on a control.
+	if (!gTouchLayoutValid)
+		RefreshTouchLayout();
+
 	switch (event->type)
 	{
 		case SDL_EVENT_FINGER_DOWN:
@@ -759,7 +776,11 @@ void UpdateInput(void)		// Also called DoSDLMaintenance in other ports
 			case SDL_EVENT_KEY_DOWN:
 				gUserPrefersGamepad = false;
 				if (!event.key.repeat)
+				{
+					if (event.key.scancode > SDL_SCANCODE_UNKNOWN && event.key.scancode < SDL_SCANCODE_COUNT)
+						gKeyTappedThisFrame[event.key.scancode] = true;
 					DeactivateTouchControls(false);
+				}
 				break;
 
 			case SDL_EVENT_TEXT_INPUT:
@@ -894,13 +915,20 @@ int GetNeedState(int needID)
 		return controller->needStates[needID];
 	}
 
-	if (gTouchNeedStates[needID] & (KEYSTATE_ACTIVE_BIT | KEYSTATE_CHANGE_BIT))
+	KeyState touchState = gTouchNeedStates[needID];
+	KeyState kbmState = gNeedStates[needID];
+
+	if (touchState & KEYSTATE_ACTIVE_BIT)		// touch control pressed or held
 	{
-		return gTouchNeedStates[needID];
+		return touchState;
 	}
 
-	// Fallback to KB/M
-	return gNeedStates[needID];
+	if (kbmState != KEYSTATE_OFF)				// a key press wins over a touch release
+	{
+		return kbmState;
+	}
+
+	return touchState;							// touch release (or off)
 
 //	return KEYSTATE_OFF;
 }
@@ -1532,9 +1560,13 @@ float GetTouchControlsBottomClearance(float spanHalfWidth)
 
 	if (layout->stick.enabled)
 	{
+		// Measure from where the stick is drawn: a held floating stick sits at its anchor.
+		bool held = gTouchState.stickFingerActive;
+		float sx = held ? gTouchState.stickAnchorX : layout->stick.restX;
+		float sy = held ? gTouchState.stickAnchorY : layout->stick.restY;
 		float r = layout->stick.ringDiameter * 0.5f;
-		if (layout->stick.restX + r > -spanHalfWidth && layout->stick.restX - r < spanHalfWidth)
-			top = SDL_min(top, layout->stick.restY - r);
+		if (sx + r > -spanHalfWidth && sx - r < spanHalfWidth)
+			top = SDL_min(top, sy - r);
 	}
 
 	for (int i = 0; i < layout->numButtons; i++)

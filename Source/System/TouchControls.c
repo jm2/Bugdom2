@@ -610,7 +610,12 @@ void TouchControls_HandleFingerUp(TouchControllerState* state, const TouchLayout
 	{
 		if (f->role == kFingerRole_Pointer && !f->movedFar)
 		{
-			state->pointerClickPending = true;		// a tap: click where the finger was
+			// A tap: click where this finger lifted, even if another finger
+			// takes over the pointer before the next evaluation.
+			state->pointerClickPending = true;
+			state->pointerClickX = state->pointerX;
+			state->pointerClickY = state->pointerY;
+			state->pointerMovedPending = false;
 		}
 		memset(f, 0, sizeof(*f));
 	}
@@ -838,12 +843,23 @@ void TouchControls_Evaluate(TouchControllerState* state, const TouchConfig* conf
 	if (layout->context == kTouchContext_Menu)
 	{
 		out->pointerActive = pointerDown;
-		out->pointerMoved = state->pointerMovedPending;
-		out->pointerClick = state->pointerClickPending;
-		out->pointerX = state->pointerX;
-		out->pointerY = state->pointerY;
-		state->pointerMovedPending = false;
-		state->pointerClickPending = false;
+		if (state->pointerClickPending)
+		{
+			// Report the tap first; a newer pointer position waits for the next evaluation.
+			out->pointerMoved = true;
+			out->pointerClick = true;
+			out->pointerX = state->pointerClickX;
+			out->pointerY = state->pointerClickY;
+			state->pointerClickPending = false;
+		}
+		else
+		{
+			out->pointerMoved = state->pointerMovedPending;
+			out->pointerClick = false;
+			out->pointerX = state->pointerX;
+			out->pointerY = state->pointerY;
+			state->pointerMovedPending = false;
+		}
 		return;
 	}
 

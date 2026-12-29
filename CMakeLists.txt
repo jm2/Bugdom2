@@ -908,11 +908,17 @@ if(B2_INSTALL)
 	set(CPACK_DEBIAN_PACKAGE_SECTION "games")
 	set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 	set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${CPACK_PACKAGE_HOMEPAGE_URL}")
-	set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
-	if(NOT SDL_STATIC AND NOT (B2_BUNDLE_SDL AND BUILD_SDL_FROM_SOURCE))
-		set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+	# dpkg-shlibdeps derives versioned runtime dependencies (libc6, libstdc++6, ...) from
+	# every ELF file in the package, the privately bundled libSDL3.so included. It resolves
+	# that library from the package's own private libdir instead of a Debian package.
+	set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+	if(B2_BUNDLE_SDL AND BUILD_SDL_FROM_SOURCE AND NOT SDL_STATIC)
+		# dpkg-shlibdeps runs from the staging root, so the path is relative to it.
+		string(REGEX REPLACE "^/" "" _b2_deb_prefix "${CPACK_PACKAGING_INSTALL_PREFIX}")
+		set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS_PRIVATE_DIRS "${_b2_deb_prefix}/${B2_PRIVATE_LIBDIR}")
 	endif()
-	set(CPACK_DEBIAN_PACKAGE_DEPENDS "libc6, libstdc++6, libgcc-s1, libgl1, libglx0, libopengl0")
+	# SDL loads OpenGL with dlopen, which dpkg-shlibdeps can't see.
+	set(CPACK_DEBIAN_PACKAGE_DEPENDS "libgl1, libglx0")
 	set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libx11-6, libxext6, libxcursor1, libxi6, libxrandr2, libxfixes3, libwayland-client0, libxkbcommon0, libasound2 | libasound2t64, libpulse0")
 
 	# ---- RPM ----

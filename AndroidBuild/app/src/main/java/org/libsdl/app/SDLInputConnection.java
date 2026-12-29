@@ -82,6 +82,20 @@ class SDLInputConnection extends BaseInputConnection
         return true;
     }
 
+    // Bugdom 2 local patch: the base class edits the hidden editor directly here, without
+    // telling the game. Route it through the same backspace path as deleteSurroundingText().
+    @Override
+    public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
+        if (beforeLength > 0 && afterLength == 0) {
+            return deleteSurroundingText(beforeLength, 0);
+        }
+        if (!super.deleteSurroundingTextInCodePoints(beforeLength, afterLength)) {
+            return false;
+        }
+        updateText();
+        return true;
+    }
+
     protected void updateText() {
         final Editable content = getEditable();
         if (content == null) {

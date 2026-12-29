@@ -31,6 +31,7 @@ If you want to build the game **manually** instead, the rest of this document de
 1. Install the prerequisites:
     - Xcode (preferably the latest version)
     - [CMake](https://formulae.brew.sh/formula/cmake) 3.21+ (installing via Homebrew is recommended)
+    - Python 3 (for the tests; or configure with `-DBUILD_TESTING=OFF` to build only the game)
 1. Clone the repo **recursively**:
     ```
     git clone --recurse-submodules https://github.com/jm2/Bugdom2.git
@@ -51,6 +52,7 @@ If you want to build the game **manually** instead, the rest of this document de
 1. Install the prerequisites:
     - Visual Studio 2026 with the C++ toolchain (Visual Studio 2022 also works: pass `-G "Visual Studio 17 2022"` instead)
     - [CMake](https://cmake.org/download/) 4.2+ (needed for the Visual Studio 2026 generator)
+    - [Python 3](https://www.python.org/downloads/) (for the tests; or configure with `-DBUILD_TESTING=OFF` to build only the game)
 1. Clone the repo **recursively**:
     ```
     git clone --recurse-submodules https://github.com/jm2/Bugdom2.git
@@ -72,7 +74,18 @@ If you want to build the game **manually** instead, the rest of this document de
     - C17 and C++20 compilers
     - CMake 3.21+
     - `pkg-config`
+    - Python 3 (for the tests; or configure with `-DBUILD_TESTING=OFF` to build only the game)
     - OpenGL development libraries (e.g. "libgl1-mesa-dev" on Ubuntu)
+    - SDL3's build dependencies, since SDL is built from source: see
+      `extern/SDL3/docs/README-linux.md` in the pinned SDL checkout.
+      On Debian/Ubuntu, this is what CI installs:
+      ```
+      sudo apt install libasound2-dev libpulse-dev libaudio-dev libjack-dev libsndio-dev \
+          libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev \
+          libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev \
+          libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
+          fcitx-libs-dev libpipewire-0.3-dev libwayland-dev libdecor-0-dev liburing-dev
+      ```
 1. Clone the repo **recursively**:
     ```
     git clone --recurse-submodules https://github.com/jm2/Bugdom2.git

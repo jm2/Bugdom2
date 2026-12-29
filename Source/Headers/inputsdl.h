@@ -108,4 +108,5 @@ void HideTouchControls(void);
 void DrawTouchControls(void);
 Boolean ConsumePendingBackgroundPause(void);
 float GetTouchCameraSwipeRadians(void);
+Boolean IsTouchBackDown(void);
 float GetTouchControlsBottomClearance(float spanHalfWidth);

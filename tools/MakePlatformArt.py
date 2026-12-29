@@ -86,6 +86,14 @@ def wide_art(width, height, logo_frac=0.9, logo_x=0.27):
     return canvas
 
 
+def icon_layers(width, height, logo_frac=0.9, logo_x=0.27):
+    """tvOS parallax icon: opaque garden scene behind, transparent logo in front."""
+    back = backdrop(width, height, focus_x=0.62, blur=height / 260, darken=0.9)
+    front = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    paste_logo(front, round(height * logo_frac), width * logo_x, height / 2)
+    return front, back
+
+
 def main():
     # Android launcher icons (transparent, like the desktop icon)
     for density, size in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
@@ -105,9 +113,12 @@ def main():
     # iOS App Store / home screen icon (opaque)
     save_png(store_icon(1024), os.path.join(IOS_ICONSET, "Icon-1024.png"), opaque=True)
 
-    # tvOS layered app icon: the back layer carries the whole picture
-    save_png(wide_art(400, 240), os.path.join(TVOS_BRAND, "App Icon.imagestack/Back.imagestacklayer/Content.imageset/Icon-400x240.png"), opaque=True)
-    save_png(wide_art(1280, 768), os.path.join(TVOS_BRAND, "App Icon - App Store.imagestack/Back.imagestacklayer/Content.imageset/Icon-1280x768.png"), opaque=True)
+    # tvOS layered app icons (tvOS needs at least two layers for the parallax effect)
+    for stack, (w, h) in {"App Icon": (400, 240), "App Icon - App Store": (1280, 768)}.items():
+        front, back = icon_layers(w, h)
+        layers = os.path.join(TVOS_BRAND, f"{stack}.imagestack")
+        save_png(front, os.path.join(layers, f"Front.imagestacklayer/Content.imageset/Front-{w}x{h}.png"), opaque=False)
+        save_png(back, os.path.join(layers, f"Back.imagestacklayer/Content.imageset/Icon-{w}x{h}.png"), opaque=True)
 
     # tvOS top shelf
     save_png(wide_art(1920, 720, logo_frac=0.85, logo_x=0.2), os.path.join(TVOS_BRAND, "Top Shelf Image.imageset/TopShelf-1920x720.png"), opaque=True)

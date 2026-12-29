@@ -77,8 +77,13 @@ int main(int argc, char** argv)
         Write("Data/content.sha256", std::string(64, 'c'));
         Write("Data/files.txt", "Data/../../outside\n");
         failed = false;
-        try { ExtractAndroidAssets(destination); } catch (const std::exception&) { failed = true; }
-        Check(failed, "unsafe manifest accepted");
+        try { ExtractAndroidAssets(destination); }
+        catch (const std::exception& error)
+        {
+            // Must be the path check itself, not a read failure on the missing file.
+            failed = std::string(error.what()).find("Unsafe asset path") != std::string::npos;
+        }
+        Check(failed, "unsafe manifest not rejected by the path check");
         Check(Read(destination / "Data/asset.bin") == "new bytes", "unsafe manifest lost installed data");
         std::cout << "Asset extraction tests passed.\n";
         return 0;

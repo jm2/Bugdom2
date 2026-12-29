@@ -234,6 +234,7 @@ static void Boot(int argc, char** argv)
 	// activate or dismiss the touch overlay.
 	SDL_SetHint(SDL_HINT_MOUSE_TOUCH_EVENTS, "0");
 	SDL_SetHint(SDL_HINT_PEN_TOUCH_EVENTS, "0");
+	SDL_SetHint(SDL_HINT_PEN_MOUSE_EVENTS, "0");
 	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 
 #if !defined(B2_IOS_ANGLE)

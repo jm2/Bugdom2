@@ -324,7 +324,8 @@ static void PlayArea_Terrain(void)
 
 			/* SEE IF PAUSED */
 
-		if (IsNeedDown(kNeed_UIPause) || ConsumePendingBackgroundPause())
+		Boolean backgroundPause = ConsumePendingBackgroundPause();	// always consume, so one pause handles both
+		if (IsNeedDown(kNeed_UIPause) || backgroundPause)
 			DoPaused();
 
 #if 0
@@ -1007,6 +1008,9 @@ void PreloadGlobalSprites(void)
 	DisposeSpriteGroup(SPRITE_GROUP_PARTICLES);
 	DisposeSpriteGroup(SPRITE_GROUP_SPHEREMAPS);
 	DisposeSpriteGroup(SPRITE_GROUP_GLOBAL);
+#if !defined(__TVOS__)
+	DisposeSpriteGroup(SPRITE_GROUP_TOUCH);
+#endif
 	DisposeSpriteAtlas(ATLAS_GROUP_FONT1);
 
 	LoadSpriteGroupFromSeries(SPRITE_GROUP_PARTICLES, PARTICLE_SObjType_COUNT, "Particle");

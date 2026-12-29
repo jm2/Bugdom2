@@ -103,6 +103,12 @@ class HIDDeviceUSB implements HIDDevice {
 
     @Override
     public boolean open() {
+        // Bugdom 2 local patch: a permission grant opens every interface of the device, so
+        // a later open() of this one must not start a second connection and reader thread.
+        if (mConnection != null) {
+            return true;
+        }
+
         mConnection = mManager.getUSBManager().openDevice(mDevice);
         if (mConnection == null) {
             Log.w(TAG, "Unable to open USB device " + getDeviceName());
@@ -191,10 +197,11 @@ class HIDDeviceUSB implements HIDDevice {
                 return -1;
             }
 
+            // Bugdom 2 local patch: report the bytes actually transferred.
             if (skipped_report_id) {
-                ++length;
+                ++res;
             }
-            return length;
+            return res;
         } else {
             if (mOutputEndpoint == null)
             {

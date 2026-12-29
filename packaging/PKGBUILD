@@ -30,6 +30,7 @@ build() {
 	cd "$startdir"
 	cmake -S . -B build-arch -G Ninja \
 		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DBUILD_TESTING=OFF \
 		-DB2_INSTALL=ON \
 		-DBUILD_SDL_FROM_SOURCE=ON \
 		-DB2_BUNDLE_SDL=ON \
