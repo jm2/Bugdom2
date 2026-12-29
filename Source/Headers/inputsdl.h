@@ -102,3 +102,10 @@ void SetSystemCursor(int sdlSystemCursor);
 void SetMacLinearMouse(Boolean linear);
 
 void BackupRestoreCursorCoord(Boolean backup);
+
+Boolean IsTouchControlsVisible(void);
+void HideTouchControls(void);
+void DrawTouchControls(void);
+Boolean ConsumePendingBackgroundPause(void);
+float GetTouchCameraSwipeRadians(void);
+float GetTouchControlsBottomClearance(float spanHalfWidth);

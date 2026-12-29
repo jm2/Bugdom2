@@ -391,7 +391,7 @@ void PlayArea_Tunnel(void)
 
 			/* SEE IF PAUSED */
 
-		if (IsNeedDown(kNeed_UIPause))
+		if (IsNeedDown(kNeed_UIPause) || ConsumePendingBackgroundPause())
 			DoPaused();
 
 		CalcFramesPerSecond();

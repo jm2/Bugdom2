@@ -392,6 +392,19 @@ static void SaveSelectedRowInHistory(void)
 	gMenuHistory[gMenuHistoryPos].row = gMenuRow;
 }
 
+Boolean IsMenuActive(void)
+{
+	return gMenuState != kMenuStateOff;
+}
+
+Boolean CanMenuGoBack(void)
+{
+	if (gMenuState != kMenuStateReady || !gMenuStyle || !gMenuStyle->isInteractive)
+		return false;
+
+	return gMenuHistoryPos != 0 || gMenuStyle->canBackOutOfRootMenu;
+}
+
 static void GoBackInHistory(void)
 {
 	//MyFlushEvents();

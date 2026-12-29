@@ -8,3 +8,5 @@
 void InitDialogManager(void);
 void DoDialogMessage(int messNum, int priority, float duration, OGLPoint3D *fromWhere);
 void DrawDialogMessage(float x, float y);
+
+#define DIALOG_FRAME_HALF_WIDTH		265

@@ -783,9 +783,12 @@ got_target:
 	if (!gGamePrefs.mouseControlsSkip)
 		cameraDelta += GetMouseDelta().x * 0.015f;
 
-	if (cameraDelta != 0)
+	// Touch: drag on open ground to orbit (already a per-frame angle, so no fps factor)
+	float touchSwipe = GetTouchCameraSwipeRadians();
+
+	if (cameraDelta != 0 || touchSwipe != 0)
 	{
-		float r = -cameraDelta * fps * 2.5f;
+		float r = -cameraDelta * fps * 2.5f - touchSwipe;
 
 		OGLMatrix4x4 m4;
 		OGLMatrix4x4_SetRotateAboutPoint(&m4, &to, 0, r, 0);

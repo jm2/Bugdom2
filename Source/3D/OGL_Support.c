@@ -598,7 +598,14 @@ do_anaglyph:
 		gAnaglyphPass++;
 		if (gAnaglyphPass == 1)
 			goto do_anaglyph;
+
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);		// touch controls are drawn in full color
 	}
+
+
+			/* DRAW TOUCH CONTROLS OVER EVERYTHING */
+
+	DrawTouchControls();
 
 
 		/**************************/

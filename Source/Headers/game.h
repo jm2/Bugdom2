@@ -66,6 +66,7 @@
 #include "dialog.h"
 #include "atlas.h"
 #include "commandline.h"
+#include "touch_controls.h"
 
 extern	BG3DFileContainer		*gBG3DContainerList[];
 extern	Boolean					gAllowAudioKeys;
