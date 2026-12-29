@@ -12,11 +12,6 @@
 
 #include "game.h"
 
-extern PFNGLACTIVETEXTUREPROC gGlActiveTextureProc;
-extern PFNGLCLIENTACTIVETEXTUREARBPROC gGlClientActiveTextureProc;
-#define glActiveTextureARB gGlActiveTextureProc
-#define glClientActiveTextureARB gGlClientActiveTextureProc
-
 
 /****************************/
 /*    PROTOTYPES            */

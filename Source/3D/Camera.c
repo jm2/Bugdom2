@@ -167,6 +167,14 @@ const  float	sunFadeSpeed = 8;
 	{
 				/* SEE IF CENTER IS BLOCKED */
 
+#if B2_GLCOMPAT
+		// GLES can't read back depth. Instead, draw an invisible 1-pixel quad at the
+		// same depth threshold and ask an occlusion query whether it survived the
+		// depth test. Results arrive a frame or two later, without stalling the GPU.
+		bool visible = true;
+		if (GLC_DepthProbe(x2, gGameWindowHeight - y2, .998f, (gGameFrameNum % 8) == 0, &visible))
+			sunBlocked = !visible;
+#else
 		if ((gGameFrameNum % 8) == 0)		// this is super expensive, so don't update gSunBlocked too often
 		{
 			y2 = gGameWindowHeight - y2;					// flip y since 0,0 is bottom left
@@ -174,6 +182,7 @@ const  float	sunFadeSpeed = 8;
 			glReadPixels(x2, y2, 1,1, GL_DEPTH_COMPONENT, GL_FLOAT, &zbuffer);
 			sunBlocked = (zbuffer < .998f);
 		}
+#endif
 	}
 	else
 	{

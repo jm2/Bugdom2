@@ -342,7 +342,12 @@ wait:
 
 	unsigned long deltaTime = currTime.lo - time.lo;
 
-	if (deltaTime == 0)
+	if (gCommandLine.smokeFixedFPS > 0)
+	{
+		// Deterministic smoke runs: every frame advances the simulation by the same step
+		deltaTime = TIME_UNIT / gCommandLine.smokeFixedFPS;
+	}
+	else if (deltaTime == 0)
 	{
 		// First call since reset - Assume default framerate
 		deltaTime = kFallbackDelta;

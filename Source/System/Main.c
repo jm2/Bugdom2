@@ -186,7 +186,8 @@ static void PlayGame(void)
 
 				/* DO LEVEL INTRO */
 
-		DoLevelIntro();
+		if (gCommandLine.smokeTestFrames <= 0)
+			DoLevelIntro();
 
 		MyFlushEvents();
 
@@ -1045,10 +1046,22 @@ unsigned long	someLong;
 	InitObjectManager();
 
 	GetDateTime ((unsigned long *)(&someLong));		// init random seed
+	if (gCommandLine.hasSmokeSeed)
+		someLong = gCommandLine.smokeSeed;
 	SetMyRandomSeed(someLong);
 
 	// Load some global sprites
 	PreloadGlobalSprites();
+
+		/* BOOT STRAIGHT INTO A LEVEL (TESTING) */
+
+	if (gCommandLine.bootToLevel > 0)
+	{
+		gLevelNum = gCommandLine.bootToLevel - 1;
+		gPlayingFromSavedGame = false;
+		PlayGame();
+		CleanQuit();
+	}
 
 #if !SKIPFLUFF
 		/* SHOW TITLES */

@@ -13,13 +13,19 @@
 #include "game.h"
 #include "tga.h"
 
+#if defined(B2_IOS_ANGLE)
+#include "ogl_context_ios_angle.h"
+#endif
+
 
 /****************************/
 /*    PROTOTYPES            */
 /****************************/
 
+#if !B2_GLCOMPAT
 PFNGLACTIVETEXTUREPROC gGlActiveTextureProc;
 PFNGLCLIENTACTIVETEXTUREARBPROC gGlClientActiveTextureProc;
+#endif
 
 static void OGL_InitDrawContext(OGLViewDefType *viewDefPtr);
 static void OGL_SetStyles(OGLSetupInputType *setupDefPtr);
@@ -105,7 +111,12 @@ void OGL_Boot(void)
 	
 	
 			/* CREATE AGL CONTEXT & ATTACH TO WINDOW */
-	
+
+#if defined(B2_IOS_ANGLE)
+	if (!OGL_Context_ANGLE_Create(gSDLWindow, &gCurrentAntialiasingLevel))
+		DoFatalAlert("Failed to initialize ANGLE (Metal) OpenGL ES 3.0 context.");
+	gAGLContext = (SDL_GLContext) gSDLWindow;				// non-NULL marker; ANGLE owns the real context
+#else
 	gAGLContext = SDL_GL_CreateContext(gSDLWindow);
 	
 	if (!gAGLContext)
@@ -116,6 +127,7 @@ void OGL_Boot(void)
 
 	bool didMakeCurrent = SDL_GL_MakeCurrent(gSDLWindow, gAGLContext);
 	GAME_ASSERT_MESSAGE(didMakeCurrent, SDL_GetError());
+#endif
 	
 	
 			/* SEE IF SUPPORT 1024x1024 TEXTURES */
@@ -126,6 +138,11 @@ void OGL_Boot(void)
 		DoFatalAlert("Your video card cannot do 1024x1024 textures, so it is below the game's minimum system requirements.");
 
 
+#if B2_GLCOMPAT
+			/* START FIXED-FUNCTION EMULATION */
+
+	GLC_Init();
+#else
 			/* GET GL PROCEDURES */
 			// Necessary on Windows
 
@@ -134,6 +151,7 @@ void OGL_Boot(void)
 
 	gGlClientActiveTextureProc = (PFNGLCLIENTACTIVETEXTUREARBPROC) SDL_GL_GetProcAddress("glClientActiveTexture");
 	GAME_ASSERT(gGlClientActiveTextureProc);
+#endif
 
 	OGL_CheckError();
 }
@@ -241,7 +259,14 @@ void OGL_DisposeWindowSetup(OGLSetupOutputType *outputPtr)
 {
 	if (gAGLContext)
 	{
+#if B2_GLCOMPAT
+		GLC_Shutdown();											// free emulation buffers/programs while the context is alive
+#endif
+#if defined(B2_IOS_ANGLE)
+		OGL_Context_ANGLE_Destroy();
+#else
 		SDL_GL_DestroyContext(gAGLContext);						// nuke the AGL context
+#endif
 		gAGLContext = NULL;
 	}
 
@@ -255,7 +280,7 @@ void OGL_InitDrawContext(OGLViewDefType *viewDefPtr)
 {
 			/* ENABLE VSYNC */
 
-	SDL_GL_SetSwapInterval(gGamePrefs.vsync);
+	OGL_SetSwapInterval(gGamePrefs.vsync);
 
 #if 0
 
@@ -319,7 +344,7 @@ void OGL_InitDrawContext(OGLViewDefType *viewDefPtr)
 	glClearColor(0,0,0, 1.0);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 	glClear(GL_COLOR_BUFFER_BIT);
-	SDL_GL_SwapWindow(gSDLWindow);
+	OGL_SwapBuffers();
 	glClear(GL_COLOR_BUFFER_BIT);
 	glClearColor(viewDefPtr->clearColor.r, viewDefPtr->clearColor.g, viewDefPtr->clearColor.b, 1.0);
 
@@ -447,7 +472,16 @@ GLfloat	ambient[4];
 void OGL_DrawScene(void (*drawRoutine)(void))
 {
 	GAME_ASSERT(gGameView.isActive);					// make sure it's legit
-	// aglSetCurrentContext(gGameView.drawContext);		// make context active
+
+#if defined(B2_IOS_ANGLE)
+	if (OGL_Context_ANGLE_IsBackgrounded())				// iOS kills apps that submit GPU work in the background
+	{
+		SDL_Delay(16);
+		return;
+	}
+	bool didMakeCurrent = OGL_Context_ANGLE_MakeCurrent();
+	GAME_ASSERT_MESSAGE(didMakeCurrent, "Failed to make ANGLE EGL context current");
+#endif
 
 
 			/* REFRESH DIMENSIONS */
@@ -690,13 +724,59 @@ do_anaglyph:
 			/**************/
 
 
+	SmokeTest_OnFrameDrawn();
+
            /* SWAP THE BUFFS */
 
-	SDL_GL_SwapWindow(gSDLWindow);							// end render loop
+	OGL_SwapBuffers();										// end render loop
 
 
 	if (gGamePrefs.anaglyph)
 		RestoreCamerasFromAnaglyph();
+}
+
+
+/********************** OGL: CONTEXT HELPERS ********************/
+//
+// Every buffer swap and vsync change goes through here so that platforms
+// whose GL context isn't owned by SDL (iOS ANGLE) can present correctly.
+//
+
+void OGL_SwapBuffers(void)
+{
+#if defined(B2_IOS_ANGLE)
+	if (!OGL_Context_ANGLE_IsBackgrounded())
+		OGL_Context_ANGLE_SwapWindow();
+#else
+	SDL_GL_SwapWindow(gSDLWindow);
+#endif
+}
+
+void OGL_SetSwapInterval(int interval)
+{
+#if defined(B2_IOS_ANGLE)
+	OGL_Context_ANGLE_SetSwapInterval(interval);
+#elif defined(__ANDROID__) || defined(__IOS__) || defined(__TVOS__)
+	(void) interval;
+	SDL_GL_SetSwapInterval(1);			// mobile compositors always vsync; don't tear or burn battery
+#else
+	if (!SDL_GL_SetSwapInterval(interval) && interval < 0)
+		SDL_GL_SetSwapInterval(1);		// adaptive vsync unsupported: fall back to regular vsync
+#endif
+}
+
+void OGL_OnAppWillEnterBackground(void)
+{
+#if defined(B2_IOS_ANGLE)
+	OGL_Context_ANGLE_WillEnterBackground();
+#endif
+}
+
+void OGL_OnAppDidEnterForeground(void)
+{
+#if defined(B2_IOS_ANGLE)
+	OGL_Context_ANGLE_DidEnterForeground();
+#endif
 }
 
 

@@ -443,6 +443,13 @@ short		refNum = 0;
 FSSpec		file;
 long		count;
 
+	if (gCommandLine.smokeTestFrames > 0)			// smoke runs ignore (and never touch) user prefs
+	{
+		InitDefaultPrefs();
+		gGamePrefs.fullscreen = false;
+		return noErr;
+	}
+
 	iErr = CheckPrefsFolder(false);
 	if (iErr)
 		goto err;
@@ -514,6 +521,9 @@ err:
 
 void SavePrefs(void)
 {
+	if (gCommandLine.smokeTestFrames > 0)
+		return;
+
 FSSpec				file;
 OSErr				iErr;
 short				refNum;
