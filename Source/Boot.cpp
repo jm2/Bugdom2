@@ -35,7 +35,7 @@ static fs::path FindGameData(const char* executablePath)
 	char* prefPath = SDL_GetPrefPath("Pangea Software", GAME_NAME);
 	if (prefPath)
 	{
-		dataPath = fs::path(prefPath) / "Data";
+		dataPath = AndroidAssetExtractionRoot(fs::path(prefPath)) / "Data";
 		SDL_free(prefPath);
 		goto verify;
 	}
@@ -217,9 +217,20 @@ static void Boot(int argc, char** argv)
 	char* prefPath = SDL_GetPrefPath("Pangea Software", GAME_NAME);
 	if (!prefPath)
 		throw std::runtime_error("Couldn't locate Android asset storage.");
-	fs::path assetRoot(prefPath);
+	const fs::path androidPrefPath(prefPath);
 	SDL_free(prefPath);
-	ExtractAndroidAssets(assetRoot);
+
+	// Early test builds extracted straight into the pref path, where SDL finds those
+	// copies before the APK's: remove them so they can't shadow the packaged assets.
+	for (const char* legacy : {"Data", "Data.new", "Data.old"})
+	{
+		std::error_code error;
+		fs::remove_all(androidPrefPath / legacy, error);
+		if (error)
+			SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Boot: couldn't remove legacy %s: %s", legacy, error.message().c_str());
+	}
+
+	ExtractAndroidAssets(AndroidAssetExtractionRoot(androidPrefPath));
 #endif
 
 	fs::path dataPath = FindGameData(executablePath);

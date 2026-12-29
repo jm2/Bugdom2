@@ -701,6 +701,21 @@ static float ApplyStickCurve(float magnitude)
 	return scaled * (0.55f + 0.45f * scaled);
 }
 
+void TouchControls_SyncContext(TouchControllerState* state, const TouchLayout* layout)
+{
+	if (!state || !layout)
+		return;
+
+	// Switching between menus and gameplay while visible drops held fingers, so
+	// a gameplay button held down can't confirm something in a newly opened menu.
+	if (state->lastContext != layout->context)
+	{
+		if (state->visible)
+			TouchControls_ClearFingers(state);
+		state->lastContext = layout->context;
+	}
+}
+
 void TouchControls_Evaluate(TouchControllerState* state, const TouchConfig* config, const TouchLayout* layout)
 {
 	if (!state || !layout)
@@ -713,14 +728,9 @@ void TouchControls_Evaluate(TouchControllerState* state, const TouchConfig* conf
 		return;
 	}
 
-	// Switching between menus and gameplay while visible drops held fingers, so
-	// a gameplay button held down can't confirm something in a newly opened menu.
-	if (state->lastContext != layout->context)
-	{
-		if (state->visible)
-			TouchControls_ClearFingers(state);
-		state->lastContext = layout->context;
-	}
+	// Usually already synced at the start of the frame, before this frame's touches
+	// arrived; this catches a context switch in the middle of a frame.
+	TouchControls_SyncContext(state, layout);
 
 	memset(state->controlPressed, 0, sizeof(state->controlPressed));
 	memset(&state->output, 0, sizeof(state->output));

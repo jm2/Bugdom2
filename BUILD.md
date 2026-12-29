@@ -51,7 +51,8 @@ If you want to build the game **manually** instead, the rest of this document de
 
 1. Install the prerequisites:
     - Visual Studio 2026 with the C++ toolchain (Visual Studio 2022 also works: pass `-G "Visual Studio 17 2022"` instead)
-    - [CMake](https://cmake.org/download/) 4.2+ (needed for the Visual Studio 2026 generator)
+    - [CMake](https://cmake.org/download/) 4.2+ for the Visual Studio 2026 generator (3.21+ is enough for Visual Studio 2022).
+      `build.py` doesn't pass `-G` on Windows, so CMake picks the newest Visual Studio installed.
     - [Python 3](https://www.python.org/downloads/) (for the tests; or configure with `-DBUILD_TESTING=OFF` to build only the game)
 1. Clone the repo **recursively**:
     ```

@@ -1,5 +1,6 @@
 #include "assetextract.h"
 
+#include <iterator>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -85,6 +86,44 @@ int main(int argc, char** argv)
         }
         Check(failed, "unsafe manifest not rejected by the path check");
         Check(Read(destination / "Data/asset.bin") == "new bytes", "unsafe manifest lost installed data");
+        // Android: SDL resolves a relative path against internal storage (which is also the
+        // pref path) before the APK. Model that reader; extraction under the pref path must
+        // still pick up an updated APK's bytes.
+        const fs::path internal = fs::current_path() / "internal";
+        const fs::path apk = fs::current_path() / "apk";
+        const PackagedAssetReader androidReader = [&](const char* relativePath)
+        {
+            const fs::path shadow = internal / relativePath;
+            Check(!fs::is_directory(shadow), "reader asked for a directory");
+            if (fs::exists(shadow))
+                return Read(shadow);
+            Check(fs::exists(apk / relativePath), "asset missing from the APK");
+            return Read(apk / relativePath);
+        };
+        const auto installApk = [&](const std::string& bytes, char contentId)
+        {
+            Write(apk / "Data/System/gamecontrollerdb.txt", "controllers");
+            Write(apk / "Data/asset.bin", bytes);
+            Write(apk / "Data/files.txt", "Data/System/gamecontrollerdb.txt\nData/asset.bin\n");
+            Write(apk / "Data/content.sha256", std::string(64, contentId));
+        };
+
+        installApk("v1 bytes", 'c');
+        ExtractAndroidAssets(AndroidAssetExtractionRoot(internal), androidReader);
+        installApk("v2 bytes", 'd');
+        ExtractAndroidAssets(AndroidAssetExtractionRoot(internal), androidReader);
+        Check(Read(AndroidAssetExtractionRoot(internal) / "Data/asset.bin") == "v2 bytes", "app update kept stale assets");
+        Check(!fs::exists(internal / "Data"), "assets were extracted where they shadow the APK");
+
+        // Control: extracting straight into internal storage reproduces the stale copy,
+        // so the reader above really models the shadowing.
+        fs::remove_all(internal);
+        installApk("v1 bytes", 'e');
+        ExtractAndroidAssets(internal, androidReader);
+        installApk("v2 bytes", 'f');
+        ExtractAndroidAssets(internal, androidReader);
+        Check(Read(internal / "Data/asset.bin") == "v1 bytes", "shadowing model no longer reproduces the stale copy");
+
         std::cout << "Asset extraction tests passed.\n";
         return 0;
     }

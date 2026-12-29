@@ -41,6 +41,25 @@ def manifest_test(scratch):
     run(command)
     assert marker.read_bytes() != before, "asset rename did not change identity"
     before = marker.read_bytes()
+    listed = (assets / "Data/files.txt").read_text()
+    # Names the Android Gradle plugin leaves out of the APK must not be listed.
+    omitted = (".DS_Store", "_build/stray.bin", "backup.bin~", "Thumbs.db", "PICASA.INI",
+               "sub/.hidden/x.bin", "notes.SCC", "CVS/Entries", "sub/_private/y.bin")
+    for name in omitted:
+        write(assets / "Data" / name, "apk omits this")
+    write(assets / "Data/sub/_kept.bin", "files starting with _ stay")
+    run(command)
+    assert (assets / "Data/files.txt").read_text().splitlines() == sorted(listed.splitlines() + ["Data/sub/_kept.bin"]), \
+        (assets / "Data/files.txt").read_text()
+    assert marker.read_bytes() != before
+    (assets / "Data/sub/_kept.bin").unlink()
+    run(command)
+    assert (assets / "Data/files.txt").read_text() == listed
+    assert marker.read_bytes() == before, "files the APK omits changed the content identity"
+    for name in omitted:
+        (assets / "Data" / name).unlink()
+    for name in ("_build", "CVS", "sub/.hidden", "sub/_private", "sub"):
+        (assets / "Data" / name).rmdir()
     for name in ("semi;colon.bin", "nested;dir/asset.bin"):
         invalid = assets / "Data" / name
         write(invalid, "unsupported")

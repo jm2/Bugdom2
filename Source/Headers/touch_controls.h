@@ -272,6 +272,9 @@ void TouchControls_PruneMissingFingers(TouchControllerState* state, const TouchL
 									   int numLiveFingers, int maxGhostFrames);
 
 // Evaluate the fingers against the layout and fill state->output for this frame.
+// Drop held fingers if the layout's context (menu/gameplay) changed. Call at the start
+// of a frame, before its touch events, so a touch in a newly opened menu survives.
+void TouchControls_SyncContext(TouchControllerState* state, const TouchLayout* layout);
 void TouchControls_Evaluate(TouchControllerState* state, const TouchConfig* config, const TouchLayout* layout);
 
 #ifdef __cplusplus

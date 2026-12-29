@@ -442,6 +442,24 @@ static void TestContextSwitchAndPruning(void)
 	TouchControls_Evaluate(&st, &kDefaultConfig, &menu);
 	CHECK(!st.output.pointerClick);
 
+	// The frame that opens the pause menu: syncing the context before the frame's
+	// touches drops the held gameplay Pause finger but keeps a tap in the new menu
+	TouchControls_Evaluate(&st, &kDefaultConfig, &game);
+	const TouchButtonSpec* pause = FindButton(&game, kTouchControl_Pause);
+	CHECK(pause);
+	CHECK(Down(&st, &kDefaultConfig, &game, 3, pause->cx, pause->cy));
+	TouchControls_Evaluate(&st, &kDefaultConfig, &game);
+	CHECK(st.output.pause);
+	TouchControls_SyncContext(&st, &menu);
+	CHECK(Down(&st, &kDefaultConfig, &menu, 4, 80, -20));
+	Up(&st, &menu, 4);
+	TouchControls_Evaluate(&st, &kDefaultConfig, &menu);
+	CHECK(st.output.pointerClick);
+	CHECK(fabsf(st.output.pointerX - 80) < 0.5f && fabsf(st.output.pointerY - -20) < 0.5f);
+	Up(&st, &menu, 3);								// the dropped Pause finger lifts: no click
+	TouchControls_Evaluate(&st, &kDefaultConfig, &menu);
+	CHECK(!st.output.pointerClick && !st.output.back);
+
 	// A finger the OS stops reporting is pruned after the grace period, without a click
 	CHECK(Down(&st, &kDefaultConfig, &menu, 2, 0, 0));
 	TouchLiveFinger live = { TOUCHSCREEN, 2 };

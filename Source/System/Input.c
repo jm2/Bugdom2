@@ -731,8 +731,11 @@ void UpdateInput(void)		// Also called DoSDLMaintenance in other ports
 		TouchControls_ClearFingers(&gTouchState);
 	}
 
-	// Keep the layout current for this frame's finger hit-testing.
+	// Keep the layout current for this frame's finger hit-testing, and drop fingers
+	// held in the previous context before this frame's touches arrive.
 	RefreshTouchLayout();
+	if (gTouchLayoutValid)
+		TouchControls_SyncContext(&gTouchState, &gTouchLayout);
 
 	SDL_PumpEvents();
 	SDL_Event event;
