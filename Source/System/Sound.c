@@ -505,6 +505,9 @@ Boolean StopAChannelIfEffectNum(short *channelNum, short effectNum)
 {
 short		c = *channelNum;
 
+	if ((c < 0) || (c >= gMaxChannels))			// no sound playing (-1) or not a legal #
+		return(false);
+
 	if (gChannelInfo[c].effectNum != effectNum)		// make sure its the right effect
 		return(false);
 

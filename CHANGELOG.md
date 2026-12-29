@@ -8,6 +8,7 @@
 - New renderer on OpenGL ES 3.0 (mobile, and optionally Linux) and OpenGL 3.3 core (desktop; 4.1 on macOS). The original fixed-function renderer is still available with `-DB2_LEGACY_GL=ON`.
 - Settings, high scores and saved games are written to a temporary file and then swapped in, so a crash can't leave them half-written. On Apple TV they are kept in the system's persistent app storage.
 - Linux packages: .deb, .rpm, Arch and Flatpak, alongside the AppImage.
+- Fix an out-of-bounds read in the tunnel levels when no water or scrape sound was playing.
 - Ported to SDL 3
 - **NOTE:** The Mac version now requires macOS 10.13.
 - Developers: `--level N --smoke-test-frames F` boots straight into a level and runs a fixed number of frames headlessly (with `--smoke-fixed-fps` and `--smoke-seed` for repeatable runs, and `B2_SMOKE_FRAME_DUMP` / `B2_SMOKE_TOUCH_PREVIEW` for screenshots).
