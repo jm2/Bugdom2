@@ -1035,8 +1035,14 @@ unsigned long	someLong;
 				/* INIT PREFERENCES */
 
 	LoadPrefs();
-	MoveToPreferredDisplay();
-	SetFullscreenMode(true);
+
+	// SDL's offscreen driver (headless CI smoke runs) never resizes the GL surface
+	// it created with the window, so a resized window would render cropped.
+	if (SDL_strcmp(SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "", "offscreen") != 0)
+	{
+		MoveToPreferredDisplay();
+		SetFullscreenMode(true);
+	}
 
 				/**************/
 				/* BOOT STUFF */

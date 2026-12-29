@@ -20,8 +20,9 @@ static void DumpBackBuffer(const char* path)
 	if (w <= 0 || h <= 0)
 		return;
 
+	// Zero-filled: glReadPixels leaves pixels outside the drawable undefined.
 	size_t rowBytes = (size_t) w * 4;
-	uint8_t* pixels = SDL_malloc(rowBytes * (size_t) h);
+	uint8_t* pixels = SDL_calloc((size_t) h, rowBytes);
 	if (!pixels)
 		return;
 
@@ -36,6 +37,12 @@ static void DumpBackBuffer(const char* path)
 		SDL_WriteIO(f, header, (size_t) headerLen);
 
 		uint8_t* rgb = SDL_malloc((size_t) w * 3);
+		if (!rgb)
+		{
+			SDL_CloseIO(f);
+			SDL_free(pixels);
+			return;
+		}
 		for (int y = h - 1; y >= 0; y--)			// GL rows are bottom-up
 		{
 			const uint8_t* src = pixels + rowBytes * (size_t) y;
