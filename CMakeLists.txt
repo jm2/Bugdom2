@@ -320,9 +320,8 @@ elseif(APPLE)
 endif()
 
 if(ANDROID)
-	# SDL's Java activity loads the game from libmain.so.
+	# Built as libBugdom2.so; build_android.sh/.ps1 stage it as the libmain.so that SDL's Java activity loads.
 	add_library(${GAME_TARGET} SHARED ${GAME_SOURCES})
-	set_target_properties(${GAME_TARGET} PROPERTIES OUTPUT_NAME "main")
 else()
 	add_executable(${GAME_TARGET} ${GAME_SOURCES})
 endif()
@@ -875,8 +874,10 @@ if(B2_INSTALL)
 	file(GENERATE
 		OUTPUT "${CMAKE_BINARY_DIR}/bugdom2-copyright"
 		CONTENT "Bugdom 2 license and copyright notices\n\n===== Primary license =====\n\n${_b2_primary_license}\n\n===== Third-party notices =====\n\n${_b2_third_party_licenses}\n")
-	install(FILES "${CMAKE_SOURCE_DIR}/CHANGELOG.md" "${CMAKE_SOURCE_DIR}/README.md"
+	install(FILES "${CMAKE_SOURCE_DIR}/CHANGELOG.md" "${CMAKE_SOURCE_DIR}/README.md" "${CMAKE_SOURCE_DIR}/SECRETS.md"
 		DESTINATION share/doc/bugdom2)
+	install(DIRECTORY "${CMAKE_SOURCE_DIR}/Instructions/"
+		DESTINATION share/doc/bugdom2/Instructions FILES_MATCHING PATTERN "*.pdf")
 	install(FILES "${CMAKE_BINARY_DIR}/bugdom2-copyright"
 		DESTINATION share/doc/bugdom2 RENAME copyright)
 	install(FILES
