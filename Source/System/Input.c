@@ -913,27 +913,25 @@ int GetNeedState(int needID)
 
 	const Gamepad* controller = &gGamepad;
 
-	if (controller->open && controller->needStates[needID])
-	{
-		return controller->needStates[needID];
-	}
-
+	KeyState padState = controller->open ? controller->needStates[needID] : KEYSTATE_OFF;
 	KeyState touchState = gTouchNeedStates[needID];
 	KeyState kbmState = gNeedStates[needID];
 
-	if (touchState & KEYSTATE_ACTIVE_BIT)		// touch control pressed or held
-	{
+	// A press or hold from any source wins over another source's release,
+	// so releasing one device can't swallow a press on another.
+	if (padState & KEYSTATE_ACTIVE_BIT)
+		return padState;
+	if (touchState & KEYSTATE_ACTIVE_BIT)
 		return touchState;
-	}
-
-	if (kbmState != KEYSTATE_OFF)				// a key press wins over a touch release
-	{
+	if (kbmState & KEYSTATE_ACTIVE_BIT)
 		return kbmState;
-	}
 
-	return touchState;							// touch release (or off)
-
-//	return KEYSTATE_OFF;
+	// Otherwise report a release (or ignore-held) state, gamepad first as before.
+	if (padState != KEYSTATE_OFF)
+		return padState;
+	if (kbmState != KEYSTATE_OFF)
+		return kbmState;
+	return touchState;
 }
 
 static float GetAnalogValue(int needID, bool raw)

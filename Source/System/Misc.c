@@ -416,8 +416,11 @@ wait:
 void ResetFramesPerSecond(void)
 {
 	gDeltaTimeSampleIndex = -1;
-	gFramesPerSecond = DEFAULT_FPS;
-	gFramesPerSecondFrac = 1.0f / DEFAULT_FPS;
+
+	// Smoke runs at a fixed rate use that step from the very first frame.
+	float fps = (gCommandLine.smokeFixedFPS > 0) ? (float) gCommandLine.smokeFixedFPS : DEFAULT_FPS;
+	gFramesPerSecond = fps;
+	gFramesPerSecondFrac = 1.0f / fps;
 }
 
 

@@ -134,6 +134,13 @@ if SYSTEM == "Linux":
 
 args = parser.parse_args()
 
+# Without -G, CMake picks the newest installed Visual Studio, unless CMAKE_GENERATOR in the
+# environment names another generator, which would reject -A and break the Visual Studio
+# build and packaging steps below. Ignore such an override; pass -G to use another generator.
+if SYSTEM == "Windows" and not args.G and not os.environ.get("CMAKE_GENERATOR", "Visual Studio").startswith("Visual Studio"):
+    print(f"Ignoring CMAKE_GENERATOR={os.environ['CMAKE_GENERATOR']}: build.py uses Visual Studio on Windows (pass -G to override)")
+    del os.environ["CMAKE_GENERATOR"]
+
 dist_dir = os.path.abspath(args.dist_dir)
 build_dir = os.path.abspath(args.build_dir)
 
