@@ -1,3 +1,7 @@
+// Altered for Bugdom 2 from SDL 3.4.12's android-project copy: locale codes are compared by
+// value, a focus change returns before touching HID devices when the native libraries failed
+// to load, and a message box dismissed before its caller starts waiting no longer blocks that
+// caller. See THIRD-PARTY-LICENSES.md.
 package org.libsdl.app;
 
 import android.app.Activity;
@@ -1571,7 +1575,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
     /** Result of current messagebox. Also used for blocking the calling thread. */
     protected final int[] messageboxSelection = new int[1];
-    protected boolean messageboxDismissed; // Bugdom 2 local patch: guarded by messageboxSelection
+    // Set when the dialog is dismissed; guarded by messageboxSelection's monitor.
+    protected boolean messageboxDismissed = false;
 
     /**
      * This method is called by SDL using JNI.
@@ -1627,7 +1632,8 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
 
         synchronized (messageboxSelection) {
             try {
-                // The dialog may already have been dismissed before this thread got here.
+                // The dialog can be dismissed before we get here, and notify() wakes no one who
+                // isn't waiting yet, so wait only until a dismissal has been recorded.
                 while (!messageboxDismissed) {
                     messageboxSelection.wait();
                 }
@@ -1679,7 +1685,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
             public void onDismiss(DialogInterface unused) {
                 synchronized (messageboxSelection) {
                     messageboxDismissed = true;
-                    messageboxSelection.notify();
+                    messageboxSelection.notifyAll();
                 }
             }
         });

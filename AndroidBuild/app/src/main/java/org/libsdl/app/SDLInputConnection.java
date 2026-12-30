@@ -1,3 +1,5 @@
+// Altered for Bugdom 2 from SDL 3.4.12's android-project copy: deleteSurroundingTextInCodePoints()
+// deletes through the same backspace path as deleteSurroundingText(). See THIRD-PARTY-LICENSES.md.
 package org.libsdl.app;
 
 import android.content.*;
