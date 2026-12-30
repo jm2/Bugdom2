@@ -190,6 +190,7 @@ extern	float					gTargetMaxSpeed;
 extern	float					gTerrainPolygonSize;
 extern	float					gTerrainSuperTileUnitSize;
 extern	float					gTerrainSuperTileUnitSizeFrac;
+extern	int						gCurrentAntialiasingLevel;
 extern	int						gDialogSoundEffect;
 extern	int						gGameWindowHeight;
 extern	int						gGameWindowWidth;
