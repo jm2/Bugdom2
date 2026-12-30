@@ -2,8 +2,7 @@
 
 #include "Pomme.h"
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_opengl.h>
-#include <SDL3/SDL_opengl_glext.h>
+#include "glcompat.h"
 #include <stdint.h>
 
 #if !defined(__LITTLE_ENDIAN__) && !(__BIG_ENDIAN__)
@@ -66,6 +65,8 @@
 #include "localization.h"
 #include "dialog.h"
 #include "atlas.h"
+#include "commandline.h"
+#include "touch_controls.h"
 
 extern	BG3DFileContainer		*gBG3DContainerList[];
 extern	Boolean					gAllowAudioKeys;

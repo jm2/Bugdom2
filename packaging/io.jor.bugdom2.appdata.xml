@@ -50,10 +50,23 @@
 
   <url type="homepage">https://jorio.itch.io/bugdom2</url>
   <url type="donation">https://ko-fi.com/jorio</url>
-  <url type="vcs-browser">https://github.com/jorio/Bugdom2</url>
-  <url type="bugtracker">https://github.com/jorio/Bugdom2/issues</url>
+  <url type="vcs-browser">https://github.com/jm2/Bugdom2</url>
+  <url type="bugtracker">https://github.com/jm2/Bugdom2/issues</url>
 
   <releases>
+    <release version="4.1.0" date="2026-12-29">
+      <url>https://github.com/jm2/Bugdom2/releases/tag/v4.1.0</url>
+      <description>
+        <p>Mobile and touch release.</p>
+        <ul>
+          <li>New Android, iOS and Apple TV versions</li>
+          <li>Touch controls for phones, tablets and touchscreen computers, styled to match the game</li>
+          <li>New OpenGL ES 3.0 / OpenGL 3.3 renderer</li>
+          <li>Settings, high scores and saved games are written safely, so a crash can't corrupt them</li>
+          <li>Linux .deb, .rpm, Arch and Flatpak packages</li>
+        </ul>
+      </description>
+    </release>
     <release version="4.0.0" date="2023-10-08">
       <url>https://github.com/jorio/Bugdom2/releases/tag/v4.0.0</url>
       <description>

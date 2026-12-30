@@ -155,6 +155,11 @@ void InitDefaultPrefs(void)
 	gGamePrefs.gamepadRumbleLevel	= MAX_GAMEPAD_RUMBLE_LEVEL;
 	gGamePrefs.mouseControlsSkip	= true;
 	gGamePrefs.mouseSensitivityLevel= DEFAULT_MOUSE_SENSITIVITY_LEVEL;
+	gGamePrefs.touchOverlayMode		= kTouchOverlayMode_Auto;
+	gGamePrefs.touchStickMode		= kTouchStick_Fixed;
+	gGamePrefs.touchOpacity			= kTouchOpacity_Medium;
+	gGamePrefs.touchScale			= TouchControls_GetDefaultScale();
+	gGamePrefs.touchCameraSwipe		= true;
 
 	_Static_assert(sizeof(gGamePrefs.bindings) == sizeof(kDefaultInputBindings), "input binding size mismatch: prefs vs defaults");
 	SDL_memcpy(&gGamePrefs.bindings, &kDefaultInputBindings, sizeof(kDefaultInputBindings));
@@ -186,7 +191,8 @@ static void PlayGame(void)
 
 				/* DO LEVEL INTRO */
 
-		DoLevelIntro();
+		if (gCommandLine.smokeTestFrames <= 0)
+			DoLevelIntro();
 
 		MyFlushEvents();
 
@@ -318,7 +324,8 @@ static void PlayArea_Terrain(void)
 
 			/* SEE IF PAUSED */
 
-		if (IsNeedDown(kNeed_UIPause))
+		Boolean backgroundPause = ConsumePendingBackgroundPause();	// always consume, so one pause handles both
+		if (IsNeedDown(kNeed_UIPause) || backgroundPause)
 			DoPaused();
 
 #if 0
@@ -1001,11 +1008,17 @@ void PreloadGlobalSprites(void)
 	DisposeSpriteGroup(SPRITE_GROUP_PARTICLES);
 	DisposeSpriteGroup(SPRITE_GROUP_SPHEREMAPS);
 	DisposeSpriteGroup(SPRITE_GROUP_GLOBAL);
+#if !defined(__TVOS__)
+	DisposeSpriteGroup(SPRITE_GROUP_TOUCH);
+#endif
 	DisposeSpriteAtlas(ATLAS_GROUP_FONT1);
 
 	LoadSpriteGroupFromSeries(SPRITE_GROUP_PARTICLES, PARTICLE_SObjType_COUNT, "Particle");
 	LoadSpriteGroupFromSeries(SPRITE_GROUP_SPHEREMAPS, SPHEREMAP_SObjType_COUNT, "SphereMap");
 	LoadSpriteGroupFromSeries(SPRITE_GROUP_GLOBAL, GLOBAL_SObjType_COUNT, "Global");
+#if !defined(__TVOS__)
+	LoadSpriteGroupFromSeries(SPRITE_GROUP_TOUCH, TOUCH_SObjType_COUNT, "Touch");
+#endif
 	LoadSpriteAtlas(ATLAS_GROUP_FONT1, ":Sprites:Font:font", kAtlasLoadFont);
 
 	BlendAllSpritesInGroup(SPRITE_GROUP_PARTICLES);
@@ -1026,8 +1039,14 @@ unsigned long	someLong;
 				/* INIT PREFERENCES */
 
 	LoadPrefs();
-	MoveToPreferredDisplay();
-	SetFullscreenMode(true);
+
+	// SDL's offscreen driver (headless CI smoke runs) never resizes the GL surface
+	// it created with the window, so a resized window would render cropped.
+	if (SDL_strcmp(SDL_GetCurrentVideoDriver() ? SDL_GetCurrentVideoDriver() : "", "offscreen") != 0)
+	{
+		MoveToPreferredDisplay();
+		SetFullscreenMode(true);
+	}
 
 				/**************/
 				/* BOOT STUFF */
@@ -1045,10 +1064,22 @@ unsigned long	someLong;
 	InitObjectManager();
 
 	GetDateTime ((unsigned long *)(&someLong));		// init random seed
+	if (gCommandLine.hasSmokeSeed)
+		someLong = gCommandLine.smokeSeed;
 	SetMyRandomSeed(someLong);
 
 	// Load some global sprites
 	PreloadGlobalSprites();
+
+		/* BOOT STRAIGHT INTO A LEVEL (TESTING) */
+
+	if (gCommandLine.bootToLevel > 0)
+	{
+		gLevelNum = gCommandLine.bootToLevel - 1;
+		gPlayingFromSavedGame = false;
+		PlayGame();
+		CleanQuit();
+	}
 
 #if !SKIPFLUFF
 		/* SHOW TITLES */

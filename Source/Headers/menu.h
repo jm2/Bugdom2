@@ -76,4 +76,6 @@ int StartMenu(
 		void (*moveCall)(void),
 		void (*drawCall)(void));
 void LayoutCurrentMenuAgain(void);
+Boolean IsMenuActive(void);
+Boolean CanMenuGoBack(void);
 int GetCurrentMenuID(void);

@@ -48,7 +48,7 @@ typedef struct
 
 		/* PREFERENCES */
 
-#define	CURRENT_PREFS_VERS	0xA0E2
+#define	CURRENT_PREFS_VERS	0xA0E3
 #define PREFS_FILE_NAME		"Preferences4"
 #define PREFS_FILE_PATH		(":" GAME_NAME ":" PREFS_FILE_NAME)
 
@@ -71,6 +71,13 @@ typedef struct
 	Boolean	mouseControlsSkip;
 	Byte	mouseSensitivityLevel;
 	Byte	gamepadRumbleLevel;
+
+	Byte	touchOverlayMode;			// TouchOverlayMode
+	Byte	touchStickMode;				// TouchStickMode
+	Byte	touchOpacity;				// TouchOpacityLevel
+	Byte	touchScale;					// TouchScaleLevel
+	Boolean	touchCameraSwipe;
+
 	InputBinding	bindings[NUM_CONTROL_NEEDS];
 }PrefsType;
 

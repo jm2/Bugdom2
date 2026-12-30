@@ -31,6 +31,8 @@ enum
 //=================================================
 
 OSErr CheckPrefsFolder(bool createIt);
+OSErr LoadUserDataFile(const char* path, Ptr payload, long payloadLength);
+OSErr SaveUserDataFile(const char* path, OSType fileType, Ptr payload, long payloadLength);
 void PreloadGlobalSprites(void);
 void GameMain(void);
 void MoveEverything(void);

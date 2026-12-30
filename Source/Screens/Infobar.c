@@ -323,7 +323,14 @@ static void DrawInfobar(ObjNode* theNode)
 				break;
 	}
 
-	DrawDialogMessage(AnchorCenterX(0), AnchorBottom(70));
+	{
+		// Keep hint text clear of the touch controls' bottom row.
+		float dialogY = AnchorBottom(70);
+		float touchClearance = GetTouchControlsBottomClearance(DIALOG_FRAME_HALF_WIDTH);
+		if (touchClearance > 0)
+			dialogY = SDL_min(dialogY, g2DLogicalRect.bottom - touchClearance - 70);
+		DrawDialogMessage(AnchorCenterX(0), dialogY);
+	}
 
 
 			/***********/

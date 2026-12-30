@@ -324,10 +324,13 @@ static UnsignedWide		time = {0};
 
 	if (gDeltaTimeSampleIndex < 0)
 	{
-		// Init sample ring with 60 fps deltas
+		// Init sample ring with the smoke run's fixed step, or 60 fps deltas
+		int initialDelta = (gCommandLine.smokeFixedFPS > 0)
+				? (int) (TIME_UNIT / gCommandLine.smokeFixedFPS)
+				: (int) kFallbackDelta;
 		for (size_t i = 0; i < STEADY_FPS_WINDOW; i++)
 		{
-			gDeltaTimeSampleRing[i] = kFallbackDelta;
+			gDeltaTimeSampleRing[i] = initialDelta;
 		}
 
 		gDeltaTimeSampleIndex = 0;
@@ -342,7 +345,12 @@ wait:
 
 	unsigned long deltaTime = currTime.lo - time.lo;
 
-	if (deltaTime == 0)
+	if (gCommandLine.smokeFixedFPS > 0)
+	{
+		// Deterministic smoke runs: every frame advances the simulation by the same step
+		deltaTime = TIME_UNIT / gCommandLine.smokeFixedFPS;
+	}
+	else if (deltaTime == 0)
 	{
 		// First call since reset - Assume default framerate
 		deltaTime = kFallbackDelta;
@@ -408,8 +416,11 @@ wait:
 void ResetFramesPerSecond(void)
 {
 	gDeltaTimeSampleIndex = -1;
-	gFramesPerSecond = DEFAULT_FPS;
-	gFramesPerSecondFrac = 1.0f / DEFAULT_FPS;
+
+	// Smoke runs at a fixed rate use that step from the very first frame.
+	float fps = (gCommandLine.smokeFixedFPS > 0) ? (float) gCommandLine.smokeFixedFPS : DEFAULT_FPS;
+	gFramesPerSecond = fps;
+	gFramesPerSecondFrac = 1.0f / fps;
 }
 
 

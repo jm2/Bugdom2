@@ -33,7 +33,7 @@ static void CreateDialogMessage(int messNum, int priority, float duration, OGLPo
 
 
 
-#define	DIALOG_FRAME_WIDTH		530
+#define	DIALOG_FRAME_WIDTH		(DIALOG_FRAME_HALF_WIDTH * 2)
 
 enum
 {

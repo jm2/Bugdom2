@@ -99,7 +99,7 @@ static void cb_ChangeAnaglyphMode(void)
 		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 		glClearColor(0,0,0,1);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		SDL_GL_SwapWindow(gSDLWindow);
+		OGL_SwapBuffers();
 	}
 }
 
@@ -158,6 +158,9 @@ static const MenuItem kSettingsMenuTree[] =
 	{.type = kMIPick, .text = STR_CONFIGURE_KEYBOARD, .next = 'keyb' },
 	{.type = kMIPick, .text = STR_CONFIGURE_MOUSE, .next = 'mous' },
 	{.type = kMIPick, .text = STR_CONFIGURE_GAMEPAD, .next = 'gpad' },
+#if !defined(__TVOS__)
+	{.type = kMIPick, .text = STR_CONFIGURE_TOUCH, .next = 'touc' },
+#endif
 	{.type = kMISpacer},
 	{
 		.type = kMICycler,
@@ -400,6 +403,66 @@ static const MenuItem kSettingsMenuTree[] =
 	{.type = kMIPick, .text = STR_RESET_KEYBINDINGS, .callback = cb_ResetMouseBindings },
 	{.type = kMISpacer },
 	{.type = kMIPick, .text = STR_BACK, .next = 'BACK'},
+
+#if !defined(__TVOS__)
+	{.id='touc'},
+	{.type = kMITitle, .text = STR_CONFIGURE_TOUCH},
+	{.type = kMISpacer},
+	{
+		.type = kMICycler,
+		.text = STR_TOUCH_OVERLAY,
+		.cycler =
+		{
+			.valuePtr = &gGamePrefs.touchOverlayMode,
+			.numChoices = NUM_TOUCH_OVERLAY_MODES,
+			.choices = {STR_TOUCH_OVERLAY_AUTO, STR_OFF},
+		},
+	},
+	{
+		.type = kMICycler,
+		.text = STR_TOUCH_STICK,
+		.cycler =
+		{
+			.valuePtr = &gGamePrefs.touchStickMode,
+			.numChoices = NUM_TOUCH_STICK_MODES,
+			.choices = {STR_TOUCH_STICK_FIXED, STR_TOUCH_STICK_FLOATING},
+		},
+	},
+	{
+		.type = kMICycler,
+		.text = STR_TOUCH_CAMERA_SWIPE,
+		.cycler =
+		{
+			.valuePtr = &gGamePrefs.touchCameraSwipe,
+			.numChoices = 2,
+			.choices = {STR_OFF, STR_ON},
+		},
+	},
+	{.type = kMISpacer},
+	{
+		.type = kMICycler,
+		.text = STR_TOUCH_OPACITY,
+		.cycler =
+		{
+			.valuePtr = &gGamePrefs.touchOpacity,
+			.numChoices = NUM_TOUCH_OPACITY_LEVELS,
+			.choices = {STR_TOUCH_OPACITY_LOW, STR_TOUCH_OPACITY_MEDIUM, STR_TOUCH_OPACITY_HIGH},
+		},
+	},
+	{
+		.type = kMICycler,
+		.text = STR_TOUCH_SIZE,
+		.cycler =
+		{
+			.valuePtr = &gGamePrefs.touchScale,
+			.numChoices = NUM_TOUCH_SCALE_LEVELS,
+			.choices = {STR_TOUCH_SIZE_SMALL, STR_TOUCH_SIZE_MEDIUM, STR_TOUCH_SIZE_LARGE},
+		},
+	},
+	{.type = kMISpacer},
+	{.type = kMIPick, .text = STR_BACK, .next = 'BACK'},
+#endif
+
 	{ .id=0 }		// end of menu tree
 };
 
