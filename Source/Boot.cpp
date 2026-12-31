@@ -166,6 +166,7 @@ static void ParseCommandLine(int argc, char** argv)
 	}
 }
 
+#if !defined(B2_IOS_ANGLE)	// ANGLE creates its own EGL context in OGL_Boot
 static void SetGLContextAttributes(void)
 {
 #if B2_LEGACY_GL
@@ -195,6 +196,7 @@ static void SetGLContextAttributes(void)
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 #endif
 }
+#endif
 
 static void Boot(int argc, char** argv)
 {

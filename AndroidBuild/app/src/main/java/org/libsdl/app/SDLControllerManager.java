@@ -1,3 +1,5 @@
+// Altered for Bugdom 2 from SDL 3.4.12's android-project copy: a controller unplugged while
+// it is being added is skipped. See THIRD-PARTY-LICENSES.md.
 package org.libsdl.app;
 
 import java.util.ArrayList;
